@@ -1,10 +1,13 @@
 ---
 title: TIA Risk Predictor
-emoji: T
+emoji: 💻
 colorFrom: blue
 colorTo: indigo
 sdk: docker
 app_port: 7860
+pinned: false
+license: mit
+short_description: TIA risk prediction model
 ---
 
 # TIA Risk Predictor
@@ -25,17 +28,17 @@ The app is packaged for Hugging Face Spaces using Docker, so it can be deployed 
 
 ```text
 .
-├── Dockerfile
-├── README.md
-├── tia_app/
-│   ├── app.py                 # Flask deployment entrypoint
-│   ├── main.py                # Original FastAPI app and feature engineering
-│   ├── requirements.txt
-│   └── frontend/
-│       └── index.html         # Web UI
-└── Q3_Existing_vs_Proposed_Model_Comparison/
-    └── Saved_Models/
-        └── proposed_best_model_package.joblib
+|-- Dockerfile
+|-- README.md
+|-- tia_app/
+|   |-- app.py                 # Flask deployment entrypoint
+|   |-- main.py                # Original FastAPI app and feature engineering
+|   |-- requirements.txt
+|   `-- frontend/
+|       `-- index.html         # Web UI
+`-- Q3_Existing_vs_Proposed_Model_Comparison/
+    `-- Saved_Models/
+        `-- proposed_best_model_package.joblib
 ```
 
 The model file is tracked with Git LFS because it is large.
