@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIA Risk Predictor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1a56db 0%, #0e3fa0 100%);
+      color: #fff;
+      padding: 28px 24px 22px;
+      text-align: center;
+    }
+    header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.3px; }
+    header p  { margin-top: 6px; font-size: 0.95rem; opacity: 0.88; }
+
+    /* ── Layout ─────────────────────────────────────────────────────── */
+    main {
+      max-width: 860px;
+      margin: 32px auto;
+      padding: 0 16px 60px;
+    }
+
+    /* ── Cards ──────────────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a56db;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 18px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e8f0fe;
+    }
+
+    /* ── Grid ───────────────────────────────────────────────────────── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Field ──────────────────────────────────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .field input, .field select {
+      height: 40px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      padding: 0 12px;
+      font-size: 0.95rem;
+      color: #1a202c;
+      background: #fff;
+      transition: border-color .15s;
+      width: 100%;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: #1a56db;
+      box-shadow: 0 0 0 3px rgba(26,86,219,.12);
+    }
+
+    /* ── Toggle group (Yes/No) ──────────────────────────────────────── */
+    .toggle-group {
+      display: flex;
+      gap: 6px;
+    }
+    .toggle-group button {
+      flex: 1;
+      height: 36px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 7px;
+      background: #fff;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #4a5568;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .toggle-group button.active-yes {
+      background: #ebf5fb;
+      border-color: #1a56db;
+      color: #1a56db;
+      font-weight: 600;
+    }
+    .toggle-group button.active-no {
+      background: #fff5f5;
+      border-color: #e53e3e;
+      color: #e53e3e;
+      font-weight: 600;
+    }
+    .toggle-group button:hover:not(.active-yes):not(.active-no) {
+      background: #f7fafc;
+      border-color: #a0aec0;
+    }
+
+    /* ── Symptoms grid ──────────────────────────────────────────────── */
+    .symptoms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .symptom-item { display: flex; flex-direction: column; gap: 5px; }
+    .symptom-item label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── Submit ─────────────────────────────────────────────────────── */
+    .btn-submit {
+      display: block;
+      width: 100%;
+      height: 52px;
+      background: linear-gradient(135deg, #1a56db 0%, #0e3fa0 100%);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn-submit:hover  { opacity: 0.92; }
+    .btn-submit:active { transform: scale(0.99); }
+    .btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* ── Result card ────────────────────────────────────────────────── */
+    #result-card { display: none; }
+
+    .result-inner {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    .risk-circle {
+      flex-shrink: 0;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    .risk-circle .pct  { font-size: 2rem; line-height: 1; }
+    .risk-circle .lbl  { font-size: 0.72rem; margin-top: 2px; opacity: 0.8; }
+
+    .risk-green  { background: #f0fdf4; border: 3px solid #22c55e; color: #166534; }
+    .risk-orange { background: #fff7ed; border: 3px solid #f97316; color: #9a3412; }
+    .risk-red    { background: #fef2f2; border: 3px solid #ef4444; color: #991b1b; }
+
+    .result-text h3 { font-size: 1.3rem; font-weight: 700; margin-bottom: 6px; }
+    .result-text p  { font-size: 0.92rem; color: #4a5568; line-height: 1.55; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .badge-green  { background: #dcfce7; color: #166534; }
+    .badge-orange { background: #ffedd5; color: #9a3412; }
+    .badge-red    { background: #fee2e2; color: #991b1b; }
+
+    /* ── Progress bar ───────────────────────────────────────────────── */
+    .prob-bar-wrap {
+      margin-top: 14px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      height: 10px;
+      overflow: hidden;
+      width: 100%;
+    }
+    .prob-bar {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.6s ease;
+    }
+    .bar-green  { background: #22c55e; }
+    .bar-orange { background: #f97316; }
+    .bar-red    { background: #ef4444; }
+
+    /* ── Disclaimer ─────────────────────────────────────────────────── */
+    .disclaimer {
+      font-size: 0.78rem;
+      color: #718096;
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #f7fafc;
+      border-left: 3px solid #cbd5e0;
+      border-radius: 0 6px 6px 0;
+      line-height: 1.5;
+    }
+
+    /* ── Error ──────────────────────────────────────────────────────── */
+    #error-msg {
+      display: none;
+      color: #c53030;
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      margin-top: 12px;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>TIA Risk Predictor</h1>
+  <p>Proposed Random Forest Model &mdash; Transient Ischemic Attack Risk Assessment</p>
+</header>
+
+<main>
+
+  <!-- Demographics -->
+  <div class="card">
+    <h2>Patient Demographics</h2>
+    <div class="grid-3">
+      <div class="field">
+        <label>Age</label>
+        <input type="number" id="age" min="1" max="120" placeholder="e.g. 58" />
+      </div>
+      <div class="field">
+        <label>Gender</label>
+        <select id="gender">
+          <option value="">— Select —</option>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Ever Married</label>
+        <select id="ever_married">
+          <option value="">— Select —</option>
+          <option value="Yes">Yes</option>
+          <option value="No">No</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Work Type</label>
+        <select id="work_type">
+          <option value="">— Select —</option>
+          <option value="Private">Private</option>
+          <option value="Self-employed">Self-employed</option>
+          <option value="Govt_job">Government Job</option>
+          <option value="children">Children / Student</option>
+          <option value="Never_worked">Never Worked</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Residence Type</label>
+        <select id="residence_type">
+          <option value="">— Select —</option>
+          <option value="Urban">Urban</option>
+          <option value="Rural">Rural</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clinical -->
+  <div class="card">
+    <h2>Clinical Information</h2>
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="field">
+        <label>Avg. Glucose Level (mg/dL)</label>
+        <input type="number" id="avg_glucose_level" step="0.01" min="50" max="500" placeholder="e.g. 105.5" />
+      </div>
+      <div class="field">
+        <label>BMI</label>
+        <input type="number" id="bmi" step="0.1" min="10" max="80" placeholder="e.g. 26.4" />
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="field">
+        <label>Smoking Status</label>
+        <select id="smoking_status">
+          <option value="">— Select —</option>
+          <option value="never smoked">Never Smoked</option>
+          <option value="formerly smoked">Formerly Smoked</option>
+          <option value="smokes">Currently Smokes</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="font-size:0.82rem;font-weight:600;color:#4a5568;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px;">
+      Conditions (Yes / No / Unknown)
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Hypertension</label>
+        <div class="toggle-group" data-field="hypertension">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>High Blood Pressure</label>
+        <div class="toggle-group" data-field="high_blood_pressure">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Heart Disease</label>
+        <div class="toggle-group" data-field="heart_disease">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Irregular Heartbeat</label>
+        <div class="toggle-group" data-field="irregular_heartbeat">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Symptoms -->
+  <div class="card">
+    <h2>Current Symptoms</h2>
+    <div class="symptoms-grid">
+      <div class="symptom-item">
+        <label>Dizziness</label>
+        <div class="toggle-group" data-field="dizziness">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Fatigue / Weakness</label>
+        <div class="toggle-group" data-field="fatigue_weakness">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Chest Pain</label>
+        <div class="toggle-group" data-field="chest_pain">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Shortness of Breath</label>
+        <div class="toggle-group" data-field="shortness_of_breath">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Swelling / Edema</label>
+        <div class="toggle-group" data-field="swelling_edema">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Neck / Jaw / Shoulder Pain</label>
+        <div class="toggle-group" data-field="neck_jaw_shoulder_back_pain">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Excessive Sweating</label>
+        <div class="toggle-group" data-field="excessive_sweating">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Persistent Cough</label>
+        <div class="toggle-group" data-field="persistent_cough">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Nausea / Vomiting</label>
+        <div class="toggle-group" data-field="nausea_vomiting">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Chest Discomfort on Activity</label>
+        <div class="toggle-group" data-field="chest_discomfort_activity">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Cold Hands / Feet</label>
+        <div class="toggle-group" data-field="cold_hands_feet">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Snoring / Sleep Apnea</label>
+        <div class="toggle-group" data-field="snoring_sleep_apnea">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+      <div class="symptom-item">
+        <label>Anxiety / Sense of Doom</label>
+        <div class="toggle-group" data-field="anxiety_doom">
+          <button onclick="toggle(this,'yes')">Yes</button>
+          <button onclick="toggle(this,'no')">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <button class="btn-submit" id="btn-submit" onclick="submitForm()">
+    Assess TIA Risk
+  </button>
+  <div id="error-msg"></div>
+
+  <!-- Result -->
+  <div class="card" id="result-card" style="margin-top:20px;">
+    <h2>Risk Assessment Result</h2>
+    <div class="result-inner">
+      <div class="risk-circle" id="risk-circle">
+        <span class="pct" id="result-pct">—</span>
+        <span class="lbl">PROBABILITY</span>
+      </div>
+      <div class="result-text" style="flex:1;">
+        <h3>
+          Risk Level:
+          <span class="badge" id="result-badge">—</span>
+        </h3>
+        <p id="result-desc"></p>
+        <div class="prob-bar-wrap">
+          <div class="prob-bar" id="prob-bar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+    <div class="disclaimer">
+      <strong>Clinical Note:</strong> This tool predicts a <em>TIA-risk proxy label</em> based on a machine-learning model trained on harmonized population data.
+      It is <strong>not</strong> a substitute for clinical evaluation, imaging, or diagnosis by a qualified healthcare professional.
+      Threshold used: <span id="threshold-lbl">0.84</span>.
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ── Toggle buttons ─────────────────────────────────────────────────
+  function toggle(btn, val) {
+    const group = btn.parentElement;
+    const [yesBtn, noBtn] = group.querySelectorAll('button');
+    yesBtn.classList.remove('active-yes');
+    noBtn.classList.remove('active-no');
+    if (val === 'yes') yesBtn.classList.add('active-yes');
+    else noBtn.classList.add('active-no');
+    group.dataset.value = (val === 'yes') ? '1' : '0';
+  }
+
+  function getToggle(field) {
+    const el = document.querySelector(`.toggle-group[data-field="${field}"]`);
+    if (!el || el.dataset.value === undefined || el.dataset.value === '') return null;
+    return parseInt(el.dataset.value);
+  }
+
+  function getNum(id) {
+    const v = document.getElementById(id).value.trim();
+    return v === '' ? null : parseFloat(v);
+  }
+
+  function getStr(id) {
+    const v = document.getElementById(id).value.trim();
+    return v === '' ? null : v;
+  }
+
+  // ── Submit ──────────────────────────────────────────────────────────
+  async function submitForm() {
+    const btn = document.getElementById('btn-submit');
+    const errEl = document.getElementById('error-msg');
+    errEl.style.display = 'none';
+
+    const payload = {
+      age:                          getNum('age'),
+      gender:                       getStr('gender'),
+      ever_married:                 getStr('ever_married'),
+      work_type:                    getStr('work_type'),
+      residence_type:               getStr('residence_type'),
+      avg_glucose_level:            getNum('avg_glucose_level'),
+      bmi:                          getNum('bmi'),
+      smoking_status:               getStr('smoking_status'),
+      hypertension:                 getToggle('hypertension'),
+      high_blood_pressure:          getToggle('high_blood_pressure'),
+      heart_disease:                getToggle('heart_disease'),
+      irregular_heartbeat:          getToggle('irregular_heartbeat'),
+      dizziness:                    getToggle('dizziness'),
+      fatigue_weakness:             getToggle('fatigue_weakness'),
+      chest_pain:                   getToggle('chest_pain'),
+      shortness_of_breath:          getToggle('shortness_of_breath'),
+      swelling_edema:               getToggle('swelling_edema'),
+      neck_jaw_shoulder_back_pain:  getToggle('neck_jaw_shoulder_back_pain'),
+      excessive_sweating:           getToggle('excessive_sweating'),
+      persistent_cough:             getToggle('persistent_cough'),
+      nausea_vomiting:              getToggle('nausea_vomiting'),
+      chest_discomfort_activity:    getToggle('chest_discomfort_activity'),
+      cold_hands_feet:              getToggle('cold_hands_feet'),
+      snoring_sleep_apnea:          getToggle('snoring_sleep_apnea'),
+      anxiety_doom:                 getToggle('anxiety_doom'),
+    };
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Analysing…';
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Server error ${res.status}`);
+      }
+
+      const data = await res.json();
+      showResult(data);
+    } catch (e) {
+      errEl.textContent = `Error: ${e.message}. Make sure the backend server is running on port 8000.`;
+      errEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Assess TIA Risk';
+    }
+  }
+
+  // ── Render result ───────────────────────────────────────────────────
+  function showResult(data) {
+    const card   = document.getElementById('result-card');
+    const circle = document.getElementById('risk-circle');
+    const pct    = document.getElementById('result-pct');
+    const badge  = document.getElementById('result-badge');
+    const desc   = document.getElementById('result-desc');
+    const bar    = document.getElementById('prob-bar');
+    const thresh = document.getElementById('threshold-lbl');
+
+    const colorMap = {
+      green:  { circle: 'risk-green',  badge: 'badge-green',  bar: 'bar-green'  },
+      orange: { circle: 'risk-orange', badge: 'badge-orange', bar: 'bar-orange' },
+      red:    { circle: 'risk-red',    badge: 'badge-red',    bar: 'bar-red'    },
+    };
+
+    const descMap = {
+      Low:      'The model estimates a low probability of TIA risk based on the provided information. Continue monitoring standard cardiovascular health indicators.',
+      Moderate: 'The model estimates a moderate probability of TIA risk. Consider consulting a healthcare professional for a thorough cardiovascular evaluation.',
+      High:     'The model estimates a high probability of TIA risk. Prompt evaluation by a qualified healthcare professional is strongly recommended.',
+    };
+
+    const c = colorMap[data.risk_color] || colorMap.green;
+
+    circle.className = `risk-circle ${c.circle}`;
+    pct.textContent  = `${data.probability_percent}%`;
+
+    badge.className   = `badge ${c.badge}`;
+    badge.textContent = data.risk_level;
+
+    desc.textContent = descMap[data.risk_level] || '';
+
+    bar.className = `prob-bar ${c.bar}`;
+    // Trigger transition
+    requestAnimationFrame(() => {
+      bar.style.width = `${Math.min(data.probability_percent, 100)}%`;
+    });
+
+    thresh.textContent = data.threshold_used;
+
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>

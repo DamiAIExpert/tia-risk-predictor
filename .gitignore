@@ -1,0 +1,20 @@
+# Local/editor files
+.claude/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Data and notebooks kept out of the deployment repo
+*.csv
+*.ipynb
+Q1_Dataset_Exploration_Expanded/
+Q1_Dataset_Exploration_Outputs/
+Q2_Model_Training_Evaluation_Outputs/
+Q3_Existing_vs_Proposed_Model_Comparison/**
+
+# Include only the production model package needed by the app
+!Q3_Existing_vs_Proposed_Model_Comparison/
+!Q3_Existing_vs_Proposed_Model_Comparison/Saved_Models/
+!Q3_Existing_vs_Proposed_Model_Comparison/Saved_Models/proposed_best_model_package.joblib
